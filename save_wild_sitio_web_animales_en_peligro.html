@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SaveWild — Animales en Peligro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+  <!-- Leaflet para mapa -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root{
+      --verde:#2f9e4a;--verde-osc:#1f6f34;--gris:#f5f6f7;--texto:#21323a;--acento:#2d6cdf;
+      --max-width:1100px;
+    }
+    *{box-sizing:border-box}
+    body{font-family:Poppins,Montserrat,system-ui,Segoe UI,Arial;margin:0;color:var(--texto);background:linear-gradient(180deg,#ffffff 0%, #f8fbf8 100%);} 
+    header{background:linear-gradient(90deg,var(--verde),var(--acento));color:#fff;padding:20px 16px}
+    .container{max-width:var(--max-width);margin:0 auto;padding:24px}
+    nav{display:flex;gap:18px;align-items:center}
+    nav a{color:rgba(255,255,255,0.95);text-decoration:none;font-weight:600}
+    .hero{display:flex;gap:24px;align-items:center;padding:40px 0}
+    .hero .texto{flex:1}
+    .hero h1{margin:0;font-size:clamp(28px,4vw,44px);line-height:1.05}
+    .hero p{margin:12px 0 18px;color:rgba(255,255,255,0.95);font-weight:500}
+    .btn{background:#fff;color:var(--verde);padding:10px 16px;border-radius:8px;font-weight:700;border:none;cursor:pointer}
+    .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:20px 0}
+    .stat{background:rgba(255,255,255,0.12);padding:14px;border-radius:10px}
+    .section{background:#fff;margin:18px 0;padding:20px;border-radius:12px;box-shadow:0 4px 18px rgba(10,20,30,0.04)}
+    h2.section-title{margin:0 0 10px 0;font-size:20px;color:var(--verde-osc)}
+    /* Tarjetas */
+    .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+    .card{background:#fff;border-radius:10px;overflow:hidden;border:1px solid #eef3ee;cursor:pointer;transition:transform .18s,box-shadow .18s}
+    .card:hover{transform:translateY(-6px);box-shadow:0 12px 24px rgba(33,50,58,0.08)}
+    .card img{width:100%;height:140px;object-fit:cover;display:block}
+    .card-body{padding:12px}
+    .badge{display:inline-block;padding:6px 8px;border-radius:999px;font-weight:700;font-size:12px}
+    .danger{background:#ffe6e6;color:#b20b0b}
+    .vuln{background:#fff4e6;color:#884800}
+    .crit{background:#ffe6f0;color:#8b0b3b}
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,0.5);display:none;align-items:center;justify-content:center;padding:24px}
+    .modal .card-large{max-width:900px;width:100;background:#fff;border-radius:12px;overflow:auto;max-height:90vh}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    /* Mapa y galería */
+    #map{height:360px;border-radius:10px}
+    .gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+    .gallery img{width:100%;height:110px;object-fit:cover;border-radius:8px}
+    /* Stats chart */
+    .charts{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+
+    footer{padding:18px;text-align:center;color:#64707a}
+    /* Responsive */
+    @media(max-width:720px){.grid-2{grid-template-columns:1fr}.hero{flex-direction:column}.charts{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <nav>
+        <div style="font-weight:800;font-size:18px">SaveWild</div>
+        <div style="flex:1"></div>
+        <a href="#inicio">Inicio</a>
+        <a href="#especies">Especies</a>
+        <a href="#mapa">Mapa</a>
+        <a href="#galeria">Galería</a>
+        <a href="#estadisticas">Estadísticas</a>
+        <a href="#quien">Quién soy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" id="inicio">
+    <section class="hero">
+      <div class="texto">
+        <h1>Salvar una especie es salvar un ecosistema.</h1>
+        <p>Este sitio informa, sensibiliza y motiva a la acción —con datos, historias y formas concretas de ayudar a animales en peligro.</p>
+        <div style="display:flex;gap:12px"><button class="btn" onclick="document.getElementById('especies').scrollIntoView({behavior:'smooth'})">Explorar especies</button></div>
+        <div class="stats-grid" style="margin-top:18px">
+          <div class="stat"><strong>>1,000,000</strong><div>especies en riesgo</div></div>
+          <div class="stat"><strong>41%</strong><div>anfibios amenazados</div></div>
+          <div class="stat"><strong>70%</strong><div>extinciones humanas</div></div>
+          <div class="stat"><strong>3</strong><div>principales causas</div></div>
+        </div>
+      </div>
+      <div style="width:420px;max-width:45%">
+        <img src="https://images.unsplash.com/photo-1518791841217-8f162f1e1131?q=80&w=900&auto=format&fit=crop&ixlib=rb-4.0.3&s=placeholder" alt="hero" style="width:100%;border-radius:12px;object-fit:cover">
+      </div>
+    </section>
+
+    <section id="especies" class="section">
+      <h2 class="section-title">Animales en Peligro</h2>
+      <p>Haz clic en una tarjeta para ver más detalles y aprender qué se hace para proteger a cada especie.</p>
+      <div class="cards" id="cards"></div>
+    </section>
+
+    <section id="mapa" class="section">
+      <h2 class="section-title">Mapa interactivo</h2>
+      <p>Explora por región y descubre especies amenazadas en cada zona.</p>
+      <div id="map"></div>
+    </section>
+
+    <section id="galeria" class="section">
+      <h2 class="section-title">Galería</h2>
+      <div class="gallery" id="gallery"></div>
+    </section>
+
+    <section id="estadisticas" class="section">
+      <h2 class="section-title">Estadísticas</h2>
+      <div class="charts">
+        <canvas id="pieChart"></canvas>
+        <canvas id="barChart"></canvas>
+      </div>
+      <p style="margin-top:12px;color:#4e5a5f">Datos ilustrativos basados en tendencias globales de conservación.</p>
+    </section>
+
+    <section id="quien" class="section">
+      <h2 class="section-title">Quién soy</h2>
+      <div class="grid-2">
+        <div>
+          <img src="https://images.unsplash.com/photo-1503264116251-35a269479413?q=80&w=900&auto=format&fit=crop&ixlib=rb-4.0.3&s=placeholder" alt="autor" style="width:100%;border-radius:10px;object-fit:cover;max-height:320px">
+        </div>
+        <div>
+          <h3>Hola, soy [Tu Nombre]</h3>
+          <p>Desde siempre he sentido una conexión especial con la naturaleza. Creé este sitio para informar, concientizar y motivar acciones concretas que ayuden a proteger a las especies en peligro de extinción.</p>
+          <h4>Mi misión</h4>
+          <ul>
+            <li>Informar con contenido claro y visual.</li>
+            <li>Inspirar cambios de conducta pequeños y efectivos.</li>
+            <li>Conectar personas con iniciativas de conservación.</li>
+          </ul>
+          <p><strong>Propósito:</strong> Concientizar y educar para proteger la biodiversidad.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal para ficha -->
+  <div id="modal" class="modal" onclick="closeModal(event)">
+    <div class="card-large" onclick="event.stopPropagation()" style="padding:18px">
+      <button style="float:right;background:transparent;border:none;font-size:20px;cursor:pointer" onclick="hideModal()">✕</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="container">© SaveWild • Proyecto educativo • Diseñado para concientizar</div>
+  </footer>
+
+  <!-- Dependencias -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    const species = [
+      {id:1,common:'Tigre de Bengala',sci:'Panthera tigris tigris',status:'En Peligro',img:'https://images.unsplash.com/photo-1517423440428-a5a00ad493e8?q=80&w=800&auto=format&fit=crop',region:'Asia',habitat:'Selvas tropicales y manglares',size:'2.7 m / 180–260 kg',diet:'Carnívoro',threats:['Caza ilegal','Pérdida de hábitat','Tráfico'],conserv:['Reservas protegidas','Programas anti-caza']},
+      {id:2,common:'Orangután de Borneo',sci:'Pongo pygmaeus',status:'En Peligro Crítico',img:'https://images.unsplash.com/photo-1504208434309-cb69f4fe52b0?q=80&w=800&auto=format&fit=crop',region:'Asia',habitat:'Selvas tropicales',size:'Hasta 1.2 m / 40–100 kg',diet:'Frutas y hojas',threats:['Deforestación','Aceite de palma'],conserv:['Reforestación','Rescate y rehabilitación']},
+      {id:3,common:'Rinoceronte Negro',sci:'Diceros bicornis',status:'En Peligro Crítico',img:'https://images.unsplash.com/photo-1501700493788-fa1a7d4b6e6b?q=80&w=800&auto=format&fit=crop',region:'África',habitat:'Sabana',size:'1.4–1.8 m / 800–1,400 kg',diet:'Herbívoro',threats:['Caza furtiva'],conserv:['Patrullas','Reservas']},
+      {id:4,common:'Tortuga Carey',sci:'Eretmochelys imbricata',status:'En Peligro Crítico',img:'https://images.unsplash.com/photo-1525253086316-d0c936c814f8?q=80&w=800&auto=format&fit=crop',region:'Oceania',habitat:'Arrecifes y costas',size:'~0.9 m / 80–100 kg',diet:'Invertebrados',threats:['Plástico','Caza'],conserv:['Protección de nidos','Regulación pesca']},
+      {id:5,common:'Delfín Rosado del Amazonas',sci:'Inia geoffrensis',status:'En Peligro',img:'https://images.unsplash.com/photo-1519125323398-675f0ddb6308?q=80&w=800&auto=format&fit=crop',region:'Sudamérica',habitat:'Ríos',size:'~2.5 m',diet:'Peces',threats:['Contaminación','Pesca accidental'],conserv:['Monitoreo fluvial']},
+      {id:6,common:'Panda Gigante',sci:'Ailuropoda melanoleuca',status:'Vulnerable',img:'https://images.unsplash.com/photo-1546182990-dffeafbe841d?q=80&w=800&auto=format&fit=crop',region:'Asia',habitat:'Bosques de bambú',size:'~1.5 m / 70–100 kg',diet:'Bambú',threats:['Pérdida de hábitat','Baja reproducción'],conserv:['Centros de cría','Reservas naturales']},
+      {id:7,common:'Elefante Asiático',sci:'Elephas maximus',status:'En Peligro',img:'https://images.unsplash.com/photo-1504208434309-cb69f4fe52b0?q=80&w=800&auto=format&fit=crop',region:'Asia',habitat:'Bosques',size:'Hasta 3 m / 3,000–5,000 kg',diet:'Herbívoro',threats:['Conflicto humano','Pérdida de hábitat'],conserv:['Corredores ecológicos']},
+      {id:8,common:'Lobo Mexicano',sci:'Canis lupus baileyi',status:'En Peligro',img:'https://images.unsplash.com/photo-1546182990-dffeafbe841d?q=80&w=800&auto=format&fit=crop',region:'América',habitat:'Bosques y montañas',size:'~1 m / 20–40 kg',diet:'Carnívoro',threats:['Persecución histórica','Pérdida de hábitat'],conserv:['Programas de reintroducción']},
+      {id:9,common:'Cóndor Andino',sci:'Vultur gryphus',status:'Casi Amenazado',img:'https://images.unsplash.com/photo-1521996317890-5e45f3a6f241?q=80&w=800&auto=format&fit=crop',region:'Sudamérica',habitat:'Regiones altoandinas',size:'Enorme envergadura',diet:'Carroña',threats:['Envenenamiento'],conserv:['Programas de crianza']},
+      {id:10,common:'Pez Napoleón',sci:'Cheilinus undulatus',status:'En Peligro',img:'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=800&auto=format&fit=crop',region:'Oceania',habitat:'Arrecifes',size:'Hasta 1.2 m',diet:'Invertebrados',threats:['Pesca excesiva'],conserv:['Áreas marinas protegidas']}
+    ];
+
+    // Render cards
+    const cardsEl = document.getElementById('cards');
+    species.forEach(s=>{
+      const div = document.createElement('div'); div.className='card'; div.innerHTML = `
+        <img src="${s.img}" alt="${s.common}">
+        <div class="card-body">
+          <h3 style="margin:0 0 6px 0">${s.common}</h3>
+          <div style="color:#55656a;font-size:13px;margin-bottom:8px"><em>${s.sci}</em></div>
+          <div class="badge ${s.status.includes('Crítico')? 'crit' : s.status.includes('Vulnerable')? 'vuln':'danger'}">${s.status}</div>
+        </div>`;
+      div.onclick = ()=> showModal(s.id);
+      cardsEl.appendChild(div);
+    });
+
+    // Modal content
+    function showModal(id){
+      const s = species.find(x=>x.id===id);
+      const html = `
+        <div style="padding:12px">
+          <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
+            <img src="${s.img}" alt="${s.common}" style="width:320px;max-width:100%;border-radius:8px;object-fit:cover">
+            <div style="flex:1">
+              <h2 style="margin-top:0">${s.common}</h2>
+              <div style="color:#5b6b6f"><em>${s.sci}</em></div>
+              <p style="margin-top:8px"><strong>Hábitat:</strong> ${s.habitat}</p>
+              <p><strong>Tamaño / Peso:</strong> ${s.size}</p>
+              <p><strong>Alimentación:</strong> ${s.diet}</p>
+              <p><strong>¿Por qué está en peligro?</strong> ${s.threats.join(', ')}.</p>
+              <p><strong>¿Qué se está haciendo?</strong> ${s.conserv.join(', ')}.</p>
+            </div>
+          </div>
+        </div>`;
+      document.getElementById('modalContent').innerHTML = html;
+      document.getElementById('modal').style.display='flex';
+    }
+    function hideModal(){document.getElementById('modal').style.display='none'}
+    function closeModal(e){ if(e.target.id==='modal') hideModal() }
+
+    // Gallery
+    const galleryEl = document.getElementById('gallery');
+    species.slice(0,8).forEach(s=>{ const img = document.createElement('img'); img.src=s.img; img.alt=s.common; galleryEl.appendChild(img); });
+
+    // Map
+    const map = L.map('map').setView([0,0],2);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors'}).addTo(map);
+    const markers = [
+      {lat:22.0,lng:89.0,name:'Tigre de Bengala',id:1},
+      {lat:1.5,lng:114.0,name:'Orangután',id:2},
+      {lat:-1.5,lng:-60.0,name:'Delfín Rosado',id:5},
+      {lat:-18.0,lng:24.0,name:'Rinoceronte Negro',id:3},
+      {lat:30.0,lng:103.0,name:'Panda Gigante',id:6}
+    ];
+    markers.forEach(m=>{
+      const mk = L.marker([m.lat,m.lng]).addTo(map);
+      mk.bindPopup(`<strong>${m.name}</strong><br><a href='#' onclick="showModal(${m.id});return false;">Ver ficha</a>`);
+    });
+
+    // Charts
+    const pieCtx = document.getElementById('pieChart');
+    const pie = new Chart(pieCtx,{type:'pie',data:{labels:['Destrucción hábitat','Caza/comercio','Cambio climático','Contaminación','Otras'],datasets:[{data:[40,25,15,12,8]}]},options:{responsive:true}});
+
+    const barCtx = document.getElementById('barChart');
+    const bar = new Chart(barCtx,{type:'bar',data:{labels:['Mamíferos','Aves','Reptiles','Anfibios','Peces'],datasets:[{label:'% Amenazadas',data:[26,14,21,41,12]}]},options:{responsive:true,scales:{y:{beginAtZero:true}}}});
+  </script>
+</body>
+</html>
